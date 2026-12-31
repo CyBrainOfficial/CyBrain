@@ -833,6 +833,51 @@ async def api_portfolio(request: Request):
     return JSONResponse(data)
 
 
+async def api_passive_upload(request: Request):
+    try:
+        ctype = (request.headers.get("content-type") or "").lower()
+        if "multipart/form-data" in ctype:
+            form = await request.form()
+            upload = form.get("file")
+            if upload is None or not hasattr(upload, "read"):
+                return JSONResponse({"ok": False, "error": "Missing file field."}, status_code=400)
+            raw_name = str(getattr(upload, "filename", "intel") or "intel")
+            raw_bytes = await upload.read()
+            if len(raw_bytes) > 5 * 1024 * 1024:
+                return JSONResponse({"ok": False, "error": "File exceeds 5 MB limit."}, status_code=400)
+            parsed = json.loads(raw_bytes.decode("utf-8"))
+        else:
+            raw_bytes = await request.body()
+            if len(raw_bytes) > 5 * 1024 * 1024:
+                return JSONResponse({"ok": False, "error": "Payload exceeds 5 MB limit."}, status_code=400)
+            body = json.loads(raw_bytes.decode("utf-8"))
+            raw_name = str(body.get("filename") or "intel")
+            content = body.get("content")
+            if isinstance(content, str):
+                parsed = json.loads(content)
+            elif isinstance(content, (dict, list)):
+                parsed = content
+            else:
+                return JSONResponse({"ok": False, "error": "Invalid content field."}, status_code=400)
+
+        if not isinstance(parsed, (dict, list)):
+            return JSONResponse({"ok": False, "error": "Passive report must be a JSON object or array."}, status_code=400)
+
+        stem = Path(raw_name).stem
+        safe = re.sub(r"[^A-Za-z0-9_\-]+", "_", stem).strip("_")[:48] or "intel"
+        if not safe.endswith("_passive"):
+            out_name = f"{safe}_passive.json"
+        else:
+            out_name = f"{safe}.json"
+        out_path = ROOT_DIR / out_name
+        out_path.write_text(json.dumps(parsed, indent=2, ensure_ascii=False), encoding="utf-8")
+        return JSONResponse({"ok": True, "filename": out_name, "passive_files": list_passive_files()})
+    except json.JSONDecodeError:
+        return JSONResponse({"ok": False, "error": "Uploaded file is not valid JSON."}, status_code=400)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
 async def api_labs_list(request: Request):
     images, running = await asyncio.gather(
         asyncio.to_thread(_get_docker_images_set),
@@ -981,6 +1026,7 @@ routes = [
     Route("/api/runs/stream", api_runs_stream),
     Route("/api/runs/{run_id}", api_run_detail),
     Route("/api/portfolio", api_portfolio),
+    Route("/api/passive/upload", api_passive_upload, methods=["POST"]),
     Route("/api/benchmarks", api_benchmarks),
     Route("/api/labs", api_labs_list),
     Route("/api/labs/{lab_id}/start", api_lab_start, methods=["POST"]),
