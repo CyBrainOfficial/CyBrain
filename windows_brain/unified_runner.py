@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-unified_runner.py — VEXORA End-to-End Passive + Active Recon Orchestrator
+unified_runner.py — CyBrain End-to-End Passive + Active Recon Orchestrator
 Supports 3 unified execution modes:
   1. --mode passive : Runs 5-Module Passive Posture Scanner (+ optional L1 AI Triage) -> unified_recon.json
   2. --mode active  : Runs 7-Agent Level 2 Active Recon (+ 6 AI Decision Points) -> unified_recon.json
@@ -69,7 +69,7 @@ def render_passive_html(passive_data: dict[str, Any], html_dest: Path) -> bool:
     if not PASSIVE_HTML_REPORT.exists():
         return False
     try:
-        spec = importlib.util.spec_from_file_location("vexora_passive_html", str(PASSIVE_HTML_REPORT))
+        spec = importlib.util.spec_from_file_location("cybrain_passive_html", str(PASSIVE_HTML_REPORT))
         if not spec or not spec.loader:
             return False
         mod = importlib.util.module_from_spec(spec)
@@ -532,7 +532,7 @@ def build_passive_only_unified_report(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="VEXORA Unified Passive + Active Orchestrator")
+    parser = argparse.ArgumentParser(description="CyBrain Unified Passive + Active Orchestrator")
     parser.add_argument("--mode", choices=("passive", "active", "full"), default="full")
     parser.add_argument("--lab", action="store_true", help="Legacy built-in local lab shortcut")
     parser.add_argument("--url", default="", help="Target URL")
@@ -566,7 +566,7 @@ def main() -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"run_id = {run_id}")
-    print(f"[🛡️ VEXORA] Mode={mode.upper()} | Target={target_url or host_addr or domain}")
+    print(f"[🛡️ CyBrain] Mode={mode.upper()} | Target={target_url or host_addr or domain}")
 
     # ------------------------------------------------------------------
     # MODE 1: PASSIVE ONLY
