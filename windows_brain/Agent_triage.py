@@ -1,7 +1,7 @@
 """
 Agent_triage.py
 ===============
-VEXORA Level 1: Intel & Triage Layer.
+CyBrain Level 1: Intel & Triage Layer.
 - Filters huge passive scanner JSON outputs.
 - Extracts high-value targets, credentials, and defense loopholes.
 - Converts raw data into a concise, actionable "Intel Brief" for Level 2 Recon Manager.
@@ -66,7 +66,7 @@ triage_agent = Agent(
     role="Threat Intelligence & Triage Specialist",
     goal="Synthesize passive security scan findings into an actionable Intel Brief for Level 2 Reconnaissance.",
     backstory=(
-        "You are an elite cyber threat intelligence analyst operating at Level 1 of VEXORA. "
+        "You are an elite cyber threat intelligence analyst operating at Level 1 of CyBrain. "
         "You receive pre-filtered passive scan evidence (exposed secrets, SSL SAN domains, CSP flaws). "
         "Your mission is to formulate an authoritative 'Intel Brief' that directs Level 2 Recon specialists "
         "(Nmap, WhatWeb, Subfinder) and Web Attack specialists. "
