@@ -533,14 +533,30 @@ async def api_runs_list(request: Request):
     return JSONResponse({"runs": list_runs_summary()})
 
 
+def _resolve_run_dir(run_id: str) -> Path | None:
+    if not run_id or "/" in run_id or "\\" in run_id or ".." in run_id:
+        return None
+    if not RUNS_DIR.exists():
+        return None
+    base = RUNS_DIR.resolve()
+    target_dir = (RUNS_DIR / run_id).resolve()
+    if target_dir.parent == base and (target_dir / "unified_recon.json").exists():
+        return target_dir
+    for candidate in RUNS_DIR.glob("*/unified_recon.json"):
+        cdata = _safe_load_json(candidate)
+        if isinstance(cdata, dict) and str(cdata.get("run_id", "")) == run_id:
+            return candidate.parent
+    return None
+
+
 async def api_run_detail(request: Request):
     run_id = request.path_params["run_id"]
-    if not re.fullmatch(r"[A-Za-z0-9_\-]+", run_id):
+    if not run_id or "/" in run_id or "\\" in run_id or ".." in run_id:
         return JSONResponse({"error": "Invalid run_id"}, status_code=400)
-    path = RUNS_DIR / run_id / "unified_recon.json"
-    if not path.exists():
+    run_dir = _resolve_run_dir(run_id)
+    if not run_dir:
         return JSONResponse({"error": "Run not found"}, status_code=404)
-    data = _safe_load_json(path)
+    data = _safe_load_json(run_dir / "unified_recon.json")
     if data is None:
         return JSONResponse({"error": "Corrupt JSON"}, status_code=500)
     return JSONResponse(data)
