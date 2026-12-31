@@ -527,7 +527,7 @@
   });
   $("btnClearLog").addEventListener("click", () => { state.logs = []; $("consoleBox").innerHTML = ""; $("miniConsoleBox").innerHTML = ""; });
   $("btnDownloadLog").addEventListener("click", () => {
-    downloadBlob(state.logs.map((l) => `[${l.ts}] [${l.level.toUpperCase()}] ${l.text}`).join("\n"), `vexora_${state.selectedRunId || "live"}.log`, "text/plain");
+    downloadBlob(state.logs.map((l) => `[${l.ts}] [${l.level.toUpperCase()}] ${l.text}`).join("\n"), `cybrain_${state.selectedRunId || "live"}.log`, "text/plain");
   });
   $("btnToggleMiniLog").addEventListener("click", () => {
     const mini = $("miniConsoleBox");
@@ -947,7 +947,7 @@
         r.classified_targets, r.graph_nodes, r.graph_edges,
       ].map(csvCell).join(","));
     });
-    downloadBlob(lines.join("\n"), "VEXORA_Audit_History.csv", "text/csv");
+    downloadBlob(lines.join("\n"), "CyBrain_Audit_History.csv", "text/csv");
   });
 
   // --- Composite Exposure Score ---
@@ -1582,7 +1582,7 @@
   $("btnExportFindingsCsv").addEventListener("click", () => {
     const lines = ["Category,Target,Details"];
     state.surfaceRows.forEach((r) => lines.push([CLASS_LABELS[r.cat] || r.cat, r.target, r.details].map(csvCell).join(",")));
-    downloadBlob(lines.join("\n"), `VEXORA_Findings_${state.currentReport?.run_id || "run"}.csv`, "text/csv");
+    downloadBlob(lines.join("\n"), `CyBrain_Findings_${state.currentReport?.run_id || "run"}.csv`, "text/csv");
   });
 
   // =========================================================================
@@ -1977,7 +1977,7 @@
     // Wire actions
     $("btnCopyPlaybook")?.addEventListener("click", () => {
       const lines = [
-        `# VEXORA AI Triage Playbook — ${report.scope?.active_url || runId}`,
+        `# CyBrain AI Triage Playbook — ${report.scope?.active_url || runId}`,
         `Run ID: ${runId} | Exposure Actions: ${queue.length}`,
         "",
         "## Priority Kill-Chain",
@@ -2961,10 +2961,10 @@
     octx.drawImage(gCanvas, 0, 0);
     octx.fillStyle = "rgba(255,255,255,0.78)";
     octx.font = "bold 18px Inter, sans-serif";
-    octx.fillText(`VEXORA Attack Graph — ${state.currentReport?.run_id || ""}`, 24, 30);
+    octx.fillText(`CyBrain Attack Graph — ${state.currentReport?.run_id || ""}`, 24, 30);
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");
-    a.download = `VEXORA_AttackGraph_${state.currentReport?.run_id || "run"}.png`;
+    a.download = `CyBrain_AttackGraph_${state.currentReport?.run_id || "run"}.png`;
     a.click();
   });
   window.addEventListener("resize", () => {
@@ -3039,16 +3039,16 @@
     const svcs = r.attack_surface?.services || [];
     const wat = r.attack_surface?.web_attack_targets || {};
     const notes = r.exposure_notes || [];
-    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>VEXORA Executive Report — ${esc(r.run_id)}</title>
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>CyBrain Executive Report — ${esc(r.run_id)}</title>
 <style>body{font-family:system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#111827;line-height:1.5}header{border-bottom:3px solid #e11d48;padding-bottom:14px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:flex-end}h1{margin:0;font-size:26px}.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;background:#fee2e2;color:#991b1b}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}.card{border:1px solid #e5e7eb;border-radius:10px;padding:14px;background:#f9fafb}.num{font-size:24px;font-weight:800}table{width:100%;border-collapse:collapse;margin:12px 0 22px;font-size:13px}th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left}th{background:#f3f4f6}code{font-family:monospace;background:#f3f4f6;padding:1px 5px;border-radius:4px}.alert{border-left:4px solid #e11d48;background:#fff1f2;padding:8px 12px;margin-bottom:6px;font-size:12.5px}</style></head><body>
-<header><div><h1>VEXORA Executive Security Report</h1><div>Target: <code>${esc(r.scope?.active_url || r.scope?.active_host || r.scope?.passive_domain)}</code> · Run ID: <code>${esc(r.run_id)}</code></div></div><div><span class="badge">Exposure Score: ${risk.score}/100 (${esc(risk.level)})</span></div></header>
+<header><div><h1>CyBrain Executive Security Report</h1><div>Target: <code>${esc(r.scope?.active_url || r.scope?.active_host || r.scope?.passive_domain)}</code> · Run ID: <code>${esc(r.run_id)}</code></div></div><div><span class="badge">Exposure Score: ${risk.score}/100 (${esc(risk.level)})</span></div></header>
 <div class="grid"><div class="card"><div class="num">${c.services ?? 0}</div><div>Open Services</div></div><div class="card"><div class="num">${c.crawled_urls ?? 0}</div><div>Crawled URLs</div></div><div class="card"><div class="num">${c.hidden_interesting_paths ?? 0}</div><div>Hidden Paths</div></div><div class="card"><div class="num">${(c.js_secrets ?? 0) + (c.exposed_secrets ?? 0)}</div><div>Exposed Secrets</div></div></div>
 <h2>AI Priority Attack Vector</h2><div class="card"><div><strong>Primary Entry Point:</strong> <code>${esc(pr.attack_path || "N/A")}</code></div><p>${esc(pr.rationale || "No executive AI rationale recorded.")}</p></div>
 <h2>Critical Exposure Alerts (${notes.length})</h2>${notes.slice(0, 15).map((n) => `<div class="alert">${esc(n)}</div>`).join("") || "<p>None flagged.</p>"}
 <h2>Service Inventory</h2><table><thead><tr><th>Port</th><th>Product / Version</th><th>Lookup Key</th><th>Confidence</th></tr></thead><tbody>${svcs.map((s) => `<tr><td>${esc(s.port)}/${esc(s.protocol)}</td><td>${esc(s.product)} ${esc(s.version)}</td><td><code>${esc(s.cve_lookup_key)}</code></td><td>${esc(s.match_confidence)}</td></tr>`).join("") || "<tr><td colspan='4'>None</td></tr>"}</tbody></table>
 <h2>Web Attack Vectors</h2><table><thead><tr><th>Class</th><th>Flagged Targets</th></tr></thead><tbody>${Object.entries(wat).map(([k, v]) => `<tr><td>${esc(CLASS_LABELS[k] || k)}</td><td>${Array.isArray(v) ? v.length : (v?.candidates?.length || 0)}</td></tr>`).join("")}</tbody></table>
-<p style="font-size:11px;color:#6b7280;">Generated by VEXORA Attack Surface Intelligence · ${new Date().toISOString()}</p></body></html>`;
-    downloadBlob(html, `VEXORA_Report_${r.run_id || "assessment"}.html`, "text/html");
+<p style="font-size:11px;color:#6b7280;">Generated by CyBrain Attack Surface Intelligence · ${new Date().toISOString()}</p></body></html>`;
+    downloadBlob(html, `CyBrain_Report_${r.run_id || "assessment"}.html`, "text/html");
   }
   $("btnExportReport").addEventListener("click", () => exportExecutiveHtml(state.currentReport));
 
