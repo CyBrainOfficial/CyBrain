@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-mega_vuln_lab.py — Deliberately Vulnerable Local Lab for VEXORA
+mega_vuln_lab.py — Deliberately Vulnerable Local Lab for CyBrain
 =====================================================================
 WARNING: FOR AUTHORIZED LOCAL SECURITY TESTING ONLY! NEVER EXPOSE TO PUBLIC INTERNET.
 
 Runs a lightweight, zero-dependency, multi-service vulnerable environment on Kali (or Windows)
-designed to validate EVERY stage of VEXORA:
+designed to validate EVERY stage of CyBrain:
   - Nmap (-sV)        : Multi-port banners (HTTP Apache/2.4.49 on 8888, ProFTPD 1.3.1 on 2121, OpenSSH 4.7p1 on 2222)
   - WhatWeb           : Apache 2.4.49, PHP 7.4.3, WordPress 5.8.1 meta, jQuery 3.4.1, Cookies (PHPSESSID)
   - httpx             : Virtual-host routing (*.megalab.local) with distinct titles & dead-host testing
