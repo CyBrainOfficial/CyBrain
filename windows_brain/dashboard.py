@@ -187,7 +187,7 @@ def _docker_cmd(args: list[str], timeout: int = 20) -> subprocess.CompletedProce
 
 def _get_docker_images_set() -> set[str]:
     try:
-        r = _docker_cmd(["images", "--format", "{{.Repository}}:{{.Tag}}"], timeout=10)
+        r = _docker_cmd(["images", "--format", "{{.Repository}}:{{.Tag}}"], timeout=4)
         if r.returncode != 0:
             return set()
         return {line.strip() for line in r.stdout.splitlines() if line.strip()}
@@ -197,7 +197,7 @@ def _get_docker_images_set() -> set[str]:
 
 def _get_running_containers() -> dict[str, str]:
     try:
-        r = _docker_cmd(["ps", "--format", "{{.Names}}|{{.Status}}"], timeout=10)
+        r = _docker_cmd(["ps", "--format", "{{.Names}}|{{.Status}}"], timeout=4)
         if r.returncode != 0:
             return {}
         out = {}
@@ -567,8 +567,10 @@ async def api_benchmarks(request: Request):
 
 
 async def api_labs_list(request: Request):
-    images = _get_docker_images_set()
-    running = _get_running_containers()
+    images, running = await asyncio.gather(
+        asyncio.to_thread(_get_docker_images_set),
+        asyncio.to_thread(_get_running_containers),
+    )
     labs = []
     for lab_id, spec in LAB_REGISTRY.items():
         c_name = spec["container"]
@@ -631,13 +633,17 @@ async def api_lab_start(request: Request):
     spec = LAB_REGISTRY.get(lab_id)
     if not spec:
         return JSONResponse({"ok": False, "error": "Unknown lab_id"}, status_code=404)
-    _docker_cmd(["rm", "-f", spec["container"]], timeout=15)
-    r = _docker_cmd(["run", "-d", "--name", spec["container"], *spec["docker_args"], spec["image"]], timeout=45)
+    await asyncio.to_thread(_docker_cmd, ["rm", "-f", spec["container"]], 15)
+    r = await asyncio.to_thread(
+        _docker_cmd,
+        ["run", "-d", "--name", spec["container"], *spec["docker_args"], spec["image"]],
+        45,
+    )
     if r.returncode != 0:
         return JSONResponse({"ok": False, "error": r.stderr.strip() or "Failed to start container"}, status_code=500)
     if lab_id == "metasploitable2":
-        time.sleep(2)
-        _docker_cmd(["exec", "-d", spec["container"], "bash", "-c", "/bin/services.sh || true"], timeout=15)
+        await asyncio.sleep(2)
+        await asyncio.to_thread(_docker_cmd, ["exec", "-d", spec["container"], "bash", "-c", "/bin/services.sh || true"], 15)
     return JSONResponse({"ok": True, "container": spec["container"], "id": r.stdout.strip()[:12]})
 
 
@@ -651,7 +657,7 @@ async def api_lab_stop(request: Request):
     spec = LAB_REGISTRY.get(lab_id)
     if not spec:
         return JSONResponse({"ok": False, "error": "Unknown lab_id"}, status_code=404)
-    _docker_cmd(["rm", "-f", spec["container"]], timeout=15)
+    await asyncio.to_thread(_docker_cmd, ["rm", "-f", spec["container"]], 15)
     return JSONResponse({"ok": True})
 
 
