@@ -422,6 +422,102 @@ def _safe_load_json(path: Path) -> Any:
         return None
 
 
+_HIGH_RISK_CLASSES = {
+    "sqli",
+    "cmd_injection_ssti",
+    "ssrf",
+    "path_traversal_lfi",
+    "sensitive_exposure_privesc",
+    "auth_jwt_tokens",
+}
+
+_DB_RISK_PORTS = {21, 22, 23, 445, 1433, 1521, 3306, 3389, 5432, 6379, 27017}
+
+
+def _infer_scan_mode_and_passive(data: dict[str, Any]) -> tuple[str, str, int | None, int]:
+    mode = str(data.get("scan_mode") or "").strip().lower()
+    ps = data.get("passive_scan") or {}
+    ib = data.get("intel_brief") or {}
+    ti = ib.get("target_info") or {}
+    art = data.get("artifact_status") or {}
+    active_keys = ("nmap", "whatweb", "subfinder", "httpx", "katana", "dirsearch", "secretfinder")
+    any_active_ran = any(art.get(k) not in (None, "skipped") for k in active_keys)
+
+    if mode not in ("passive", "active", "full"):
+        if ps or ib:
+            mode = "full" if any_active_ran else "passive"
+        else:
+            mode = "active"
+
+    p_grade = str(ps.get("grade") or ti.get("grade") or "")
+    if p_grade == "N/A":
+        p_grade = ""
+    raw_score = ps.get("score") if ps.get("score") is not None else ti.get("score")
+    p_score = int(raw_score) if isinstance(raw_score, (int, float)) else None
+    p_findings = int(
+        ps.get("total_findings")
+        if ps.get("total_findings") is not None
+        else (ti.get("total_findings") or 0)
+    )
+    return mode, p_grade, p_score, p_findings
+
+
+def _compute_exposure_score(data: dict[str, Any]) -> tuple[int, str]:
+    c = data.get("counts", {}) or {}
+    surf = data.get("attack_surface", {}) or {}
+    wat = surf.get("web_attack_targets", {}) or {}
+    services = surf.get("services", []) or []
+    notes = data.get("exposure_notes", []) or []
+
+    total_secrets = int(c.get("js_secrets") or 0) + int(c.get("exposed_secrets") or 0)
+    secret_pts = min(30, total_secrets * 7)
+
+    high_classes = 0
+    total_classes = 0
+    for k, v in wat.items():
+        n = len(v) if isinstance(v, list) else (len(v.get("candidates", [])) if isinstance(v, dict) else 0)
+        if n > 0:
+            total_classes += 1
+            if k in _HIGH_RISK_CLASSES:
+                high_classes += 1
+    class_pts = min(30, high_classes * 6 + max(0, total_classes - high_classes) * 2)
+
+    hidden_total = int(c.get("hidden_interesting_paths") or 0) + int(c.get("pii_sensitive_endpoints") or 0)
+    hidden_pts = min(15, hidden_total * 4)
+
+    risky_svcs = 0
+    for s in services:
+        try:
+            if int(s.get("port") or 0) in _DB_RISK_PORTS:
+                risky_svcs += 1
+        except (TypeError, ValueError):
+            pass
+    svc_pts = min(15, risky_svcs * 5 + min(2, len(notes)) * 2 + (3 if len(services) >= 4 else 0))
+
+    param_pts = min(10, int(c.get("forms") or 0) * 2 + min(5, int(c.get("urls_with_params") or 0)))
+
+    score = min(100, int(round(secret_pts + class_pts + hidden_pts + svc_pts + param_pts)))
+
+    # Incorporate Passive Posture health deduction when passive_scan score (100=safe, 0=vulnerable) exists
+    mode, _, p_health_score, _ = _infer_scan_mode_and_passive(data)
+    if p_health_score is not None:
+        passive_risk = max(0, min(100, 100 - p_health_score))
+        if mode == "passive":
+            score = max(score, passive_risk)
+        else:
+            score = min(100, max(score, int(round(score * 0.75 + passive_risk * 0.25))))
+
+    if score >= 70:
+        level = "Critical"
+    elif score >= 45:
+        level = "High"
+    elif score >= 22:
+        level = "Medium"
+    else:
+        level = "Low"
+    return score, level
+
+
 def list_runs_summary() -> list[dict[str, Any]]:
     if not RUNS_DIR.exists():
         return []
@@ -437,30 +533,180 @@ def list_runs_summary() -> list[dict[str, Any]]:
             len(v) if isinstance(v, list) else (len(v.get("candidates", [])) if isinstance(v, dict) else 0)
             for v in wat.values()
         )
+        attack_classes_count = sum(
+            1 for v in wat.values()
+            if (isinstance(v, list) and len(v) > 0)
+            or (isinstance(v, dict) and len(v.get("candidates", [])) > 0)
+        )
         decisions = data.get("llm_decisions", {})
         dec_ok = sum(1 for d in decisions.values() if isinstance(d, dict) and not d.get("error") and not d.get("skipped"))
         graph = data.get("graph_seed", {})
         mtime = p.stat().st_mtime
+        dir_name = p.parent.name
+        score, risk_level = _compute_exposure_score(data)
+        scan_mode, p_grade, p_score, p_findings = _infer_scan_mode_and_passive(data)
+        non_skipped_tools = [v for v in art.values() if v != "skipped"]
         items.append({
-            "run_id": data.get("run_id", p.parent.name),
+            "run_id": data.get("run_id") or dir_name,
+            "dir_name": dir_name,
+            "scan_mode": scan_mode,
+            "passive_grade": p_grade,
+            "passive_score": p_score,
+            "passive_findings": p_findings,
             "timestamp": datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
             "mtime": mtime,
             "target_url": data.get("scope", {}).get("active_url", ""),
             "target_domain": data.get("scope", {}).get("passive_domain", ""),
+            "target_host": data.get("scope", {}).get("active_host", ""),
             "overall": data.get("validation", {}).get("overall", "unknown"),
-            "tools_ok": sum(1 for v in art.values() if v == "success"),
-            "tools_total": len(art),
+            "exposure_score": score,
+            "risk_level": risk_level,
+            "tools_ok": sum(1 for v in non_skipped_tools if v == "success"),
+            "tools_total": len(non_skipped_tools) or len(art),
             "decisions_ok": dec_ok,
             "decisions_total": len(decisions),
+            "services": counts.get("services", 0),
+            "live_urls": counts.get("live_urls", 0),
             "crawled_urls": counts.get("crawled_urls", 0),
             "forms": counts.get("forms", 0),
+            "hidden_paths": counts.get("hidden_interesting_paths", 0),
             "js_secrets": counts.get("js_secrets", 0),
+            "exposed_secrets": counts.get("exposed_secrets", 0),
+            "exposure_notes_count": len(data.get("exposure_notes", []) or []),
+            "attack_classes_count": attack_classes_count,
             "classified_targets": total_targets,
             "graph_nodes": len(graph.get("nodes", [])),
             "graph_edges": len(graph.get("edges", [])),
         })
     items.sort(key=lambda x: x["mtime"], reverse=True)
     return items
+
+
+def build_portfolio_summary() -> dict[str, Any]:
+    if not RUNS_DIR.exists():
+        return {
+            "summary": {
+                "total_assets": 0,
+                "total_scans": 0,
+                "total_secrets": 0,
+                "total_attack_vectors": 0,
+                "avg_exposure_score": 0,
+                "critical_assets": 0,
+            },
+            "assets": [],
+            "global_attack_classes": {},
+            "top_services": [],
+        }
+
+    records: list[tuple[float, str, dict[str, Any]]] = []
+    for p in RUNS_DIR.glob("*/unified_recon.json"):
+        data = _safe_load_json(p)
+        if not isinstance(data, dict):
+            continue
+        records.append((p.stat().st_mtime, p.parent.name, data))
+    records.sort(key=lambda x: x[0], reverse=True)
+
+    asset_map: dict[str, dict[str, Any]] = {}
+    asset_counts: dict[str, int] = {}
+    global_classes: dict[str, int] = {}
+    svc_counter: dict[str, int] = {}
+
+    for mtime, dir_name, data in records:
+        scope = data.get("scope", {}) or {}
+        target = (
+            scope.get("active_url")
+            or scope.get("active_host")
+            or scope.get("passive_domain")
+            or data.get("run_id")
+            or dir_name
+        )
+        key = str(target).strip().rstrip("/").lower()
+        asset_counts[key] = asset_counts.get(key, 0) + 1
+        if key in asset_map:
+            continue
+
+        score, risk_level = _compute_exposure_score(data)
+        scan_mode, p_grade, p_score, _ = _infer_scan_mode_and_passive(data)
+        counts = data.get("counts", {}) or {}
+        surf = data.get("attack_surface", {}) or {}
+        wat = surf.get("web_attack_targets", {}) or {}
+        art = data.get("artifact_status", {}) or {}
+        non_skipped_tools = [v for v in art.values() if v != "skipped"]
+        graph = data.get("graph_seed", {}) or {}
+
+        vectors = 0
+        top_class = ""
+        top_class_n = 0
+        for cls_k, val in wat.items():
+            n = len(val) if isinstance(val, list) else (len(val.get("candidates", [])) if isinstance(val, dict) else 0)
+            if n > 0:
+                vectors += n
+                global_classes[cls_k] = global_classes.get(cls_k, 0) + n
+                if n > top_class_n:
+                    top_class_n = n
+                    top_class = cls_k
+
+        for s in (surf.get("services") or []):
+            if not isinstance(s, dict):
+                continue
+            prod = str(s.get("product") or s.get("service") or "unknown").strip()
+            port = s.get("port")
+            label = f":{port} {prod}" if port else prod
+            svc_counter[label] = svc_counter.get(label, 0) + 1
+
+        asset_map[key] = {
+            "target": str(target).strip(),
+            "latest_run_id": data.get("run_id") or dir_name,
+            "dir_name": dir_name,
+            "scan_mode": scan_mode,
+            "passive_grade": p_grade,
+            "passive_score": p_score,
+            "timestamp": datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
+            "scan_count": 1,
+            "exposure_score": score,
+            "risk_level": risk_level,
+            "services": int(counts.get("services") or 0),
+            "crawled_urls": int(counts.get("crawled_urls") or 0),
+            "hidden_paths": int(counts.get("hidden_interesting_paths") or 0),
+            "secrets": int(counts.get("js_secrets") or 0) + int(counts.get("exposed_secrets") or 0),
+            "attack_vectors": vectors,
+            "top_class": top_class,
+            "graph_nodes": len(graph.get("nodes") or []),
+            "tools_ok": sum(1 for v in non_skipped_tools if v == "success"),
+            "tools_total": len(non_skipped_tools) or len(art),
+            "overall": data.get("validation", {}).get("overall", "unknown"),
+        }
+
+    assets = []
+    for key, item in asset_map.items():
+        item["scan_count"] = asset_counts.get(key, 1)
+        assets.append(item)
+    assets.sort(key=lambda x: (x["exposure_score"], x["secrets"], x["attack_vectors"]), reverse=True)
+
+    total_assets = len(assets)
+    total_secrets = sum(a["secrets"] for a in assets)
+    total_vectors = sum(a["attack_vectors"] for a in assets)
+    avg_score = round(sum(a["exposure_score"] for a in assets) / total_assets, 1) if total_assets else 0
+    critical_assets = sum(1 for a in assets if a["risk_level"] in ("Critical", "High"))
+
+    top_services = [
+        {"service": k, "count": v}
+        for k, v in sorted(svc_counter.items(), key=lambda x: x[1], reverse=True)[:10]
+    ]
+
+    return {
+        "summary": {
+            "total_assets": total_assets,
+            "total_scans": len(records),
+            "total_secrets": total_secrets,
+            "total_attack_vectors": total_vectors,
+            "avg_exposure_score": avg_score,
+            "critical_assets": critical_assets,
+        },
+        "assets": assets,
+        "global_attack_classes": dict(sorted(global_classes.items(), key=lambda x: x[1], reverse=True)),
+        "top_services": top_services,
+    }
 
 
 def list_passive_files() -> list[str]:
@@ -580,6 +826,11 @@ async def api_runs_stop(request: Request):
 
 async def api_benchmarks(request: Request):
     return JSONResponse({"benchmarks": load_all_benchmarks()})
+
+
+async def api_portfolio(request: Request):
+    data = await asyncio.to_thread(build_portfolio_summary)
+    return JSONResponse(data)
 
 
 async def api_labs_list(request: Request):
@@ -729,6 +980,7 @@ routes = [
     Route("/api/runs/stop", api_runs_stop, methods=["POST"]),
     Route("/api/runs/stream", api_runs_stream),
     Route("/api/runs/{run_id}", api_run_detail),
+    Route("/api/portfolio", api_portfolio),
     Route("/api/benchmarks", api_benchmarks),
     Route("/api/labs", api_labs_list),
     Route("/api/labs/{lab_id}/start", api_lab_start, methods=["POST"]),
