@@ -502,7 +502,7 @@ def main(
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Deterministic Recon Orchestrator (Windows)")
-    parser.add_argument("--lab", action="store_true", help="Run against local VEXORA Vulnerable Lab (127.0.0.1:8888 + lab_passive_output.json)")
+    parser.add_argument("--lab", action="store_true", help="Run against local CyBrain Vulnerable Lab (127.0.0.1:8888 + lab_passive_output.json)")
     parser.add_argument("--domain", default=None, help="Target domain for Subfinder (default: civo.com)")
     parser.add_argument("--host", default=None, help="Active host for Nmap (default: 172.17.0.2, or 127.0.0.1 with --lab)")
     parser.add_argument("--url", default=None, help="Active URL for Web Recon (default: http://172.17.0.2, or http://127.0.0.1:8888 with --lab)")
