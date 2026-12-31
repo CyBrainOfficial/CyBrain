@@ -1,4 +1,4 @@
-# VEXORA — Full Project Setup & Teammate Run Guide
+# CyBrain — Full Project Setup & Teammate Run Guide
 
 **AI-Driven Decision Support System for Penetration Testing & Passive Web Security Inspection**  
 *(Level 1 Passive Triage + Level 2A 7-Tool Active Recon + Real-Time Local LLM Decisions + Simple Red-Team Web UI + Neo4j Graph Seed)*
@@ -10,7 +10,7 @@
 - **`windows_brain/`** — Run on **Windows** (CrewAI Agents, Level 1 Triage, LLM Decision Points, Recon Orchestrator, Deterministic Merge Engine, and the simplified **Black & Crimson Web UI** `dashboard.py` + `ui/`).
 - **`kali_server/`** — Copy to **Kali Linux / WSL2** (`server.py` FastMCP SSE server, `parsers.py`, `safety_guard.py`, `mega_vuln_lab.py`, `mega_enterprise_lab.py`, and updated `requirements_kali.txt`).
 - **`benchmarks/`** — Wave 1 + Wave 2 summary JSONs (`wave1_suite_summary.json`, `wave2_suite_summary.json`) so the UI's **`Paper Table`** tab loads all **10 cross-architecture benchmark results** immediately.
-- **`docs/`** — Academic documentation, **`VEXORA_Final_11_Tests_Report.pdf`** (text-and-tables-only final report across all 11 live tests), architecture diagram, and Enterprise Lab guide.
+- **`docs/`** — Academic documentation, **`CyBrain_Final_11_Tests_Report.pdf`** (text-and-tables-only final report across all 11 live tests), architecture diagram, and Enterprise Lab guide.
 - **`START_DASHBOARD.bat`** — 1-click launcher for the Web UI (`http://127.0.0.1:8050`).
 - **`START_CLI_LAB.bat`** — 1-click CLI launcher (`python recon_manager.py --lab`).
 
@@ -47,7 +47,7 @@
    cd ~/mega_kali
    ~/mcp_env/bin/python server.py </dev/null
 
-   # Terminal 2 (Optional) — VEXORA VulnLab (:8888) OR NexusCorp Enterprise Lab (:9090)
+   # Terminal 2 (Optional) — CyBrain VulnLab (:8888) OR NexusCorp Enterprise Lab (:9090)
    python3 ~/mega_kali/mega_vuln_lab.py --host 0.0.0.0 --port 8888
    # OR:
    # python3 ~/mega_kali/mega_enterprise_lab.py --host 0.0.0.0 --port 9090 --api-port 9091
@@ -97,7 +97,7 @@ Views in the top bar:
 
 ### Option B — Command Line (CLI)
 ```powershell
-# Local VEXORA VulnLab (Level 1 + Level 2A):
+# Local CyBrain VulnLab (Level 1 + Level 2A):
 python recon_manager.py --lab
 
 # Custom target without passive JSON:
