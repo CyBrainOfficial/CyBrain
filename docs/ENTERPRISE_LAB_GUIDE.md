@@ -2,7 +2,7 @@
 
 الموقع ده (`mega_enterprise_lab.py`) مصمّم كبيئة محاكاة محلية **متعددة المستويات (`Easy / Medium / Hard`) + فخاخ False Positives** عشان:
 1. زمايلك في **Passive Scanner (`GP-27-FCDS`)** يعملوا Scan عليه ويطلعوا ملف JSON حقيقي.
-2. تاخد إنت ملف الـ JSON بتاعهم وتدخّله في **VEXORA (Level 1 Triage → Level 2A Active Recon)** وتقارن النتايج بالـ Ground Truth!
+2. تاخد إنت ملف الـ JSON بتاعهم وتدخّله في **CyBrain (Level 1 Triage → Level 2A Active Recon)** وتقارن النتايج بالـ Ground Truth!
 
 ---
 
@@ -37,7 +37,7 @@ python3 mega_enterprise_lab.py
 
 ---
 
-## 3️⃣ خطوتك إنت (VEXORA — من أول Agent لآخر Agent)
+## 3️⃣ خطوتك إنت (CyBrain — من أول Agent لآخر Agent)
 
 ### الطريقة الأسهل: من الـ Web Dashboard (`http://127.0.0.1:8050`)
 1. اختر **Custom Target**
