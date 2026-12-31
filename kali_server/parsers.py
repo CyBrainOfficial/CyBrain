@@ -1273,7 +1273,7 @@ def _safe_http_get_text(url: str, timeout: float = 3.0, max_bytes: int = 262144)
             return super().redirect_request(req, fp, code, msg, headers, newurl)
 
     opener = urllib.request.build_opener(_ScopedRedirectHandler())
-    req = urllib.request.Request(url, headers={"User-Agent": "VEXORA-Recon/2.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CyBrain-Recon/2.0"})
     with opener.open(req, timeout=timeout) as resp:
         return resp.read(max_bytes).decode("utf-8", errors="replace")
 
