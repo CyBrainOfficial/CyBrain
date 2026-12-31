@@ -116,7 +116,7 @@ CyBrain/
     ├── cybrain_architecture.jpg           # Architecture & data flow poster
     ├── CyBrain_Final_11_Tests_Report.pdf  # Final 11-test report (text & tables)
     ├── Passive_Scanner_Evaluation_Report.pdf
-    ├── VexoraGraduationProjectReport.pdf  # Uploaded GP1 report (pre-rename filename)
+    ├── CyBrainGraduationProjectReport.pdf # Graduation Project I report
     └── ENTERPRISE_LAB_GUIDE.md
 ```
 
