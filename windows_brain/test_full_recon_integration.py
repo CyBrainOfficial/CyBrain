@@ -1,7 +1,7 @@
 ﻿"""
 test_full_recon_integration.py
 ==============================
-Offline integration verification for the full VEXORA Level 1 + Level 2 Recon Pipeline:
+Offline integration verification for the full CyBrain Level 1 + Level 2 Recon Pipeline:
 - safety_guard (scope validation & batch filtering)
 - parsers (httpx, katana, dirsearch, secretfinder)
 - server MCP tools (with mocked CLI outputs + real FastMCP wrappers if fastmcp is available)
