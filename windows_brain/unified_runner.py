@@ -131,6 +131,24 @@ def run_passive_stage(
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+    parsed_target = urlparse(target_url)
+    target_host = (parsed_target.hostname or "").strip().lower()
+    try:
+        from safety_guard import is_target_allowed
+        is_target_allowed(target_url)
+        allow_local_lab = _is_ip_or_local(target_host)
+        if allow_local_lab:
+            try:
+                ip_obj = ipaddress.ip_address(target_host)
+                if ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_unspecified:
+                    allow_local_lab = False
+            except ValueError:
+                pass
+        if allow_local_lab:
+            env["BRAVO6_VALIDATION_ALLOW_PRIVATE_TARGETS"] = "1"
+    except Exception as exc:
+        print(f"[❌ PASSIVE] Scope validation blocked target {target_url}: {exc}")
+        return None, None, False
 
     proc = subprocess.Popen(
         cmd,
@@ -536,7 +554,7 @@ def main() -> int:
     parser.add_argument("--mode", choices=("passive", "active", "full"), default="full")
     parser.add_argument("--lab", action="store_true", help="Legacy built-in local lab shortcut")
     parser.add_argument("--url", default="", help="Target URL")
-    parser.add_argument("--host", default="", help="Active host/IP for Nmap")
+    parser.add_argument("--host", default=None, help="Active host/IP for Nmap (omit to infer from --url, or pass '' to skip)")
     parser.add_argument("--domain", default="", help="Root domain for Subfinder")
     parser.add_argument("--passive-source", default="live", help="'live' or filename/path of passive JSON")
     parser.add_argument("--httpx-limit", type=int, default=30)
@@ -642,6 +660,17 @@ def main() -> int:
         )
         unified_path = run_dir / "unified_recon.json"
         unified_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        manifest = {
+            "scope": report["scope"],
+            "stages": [{"stage": "Passive", "status": "ran"}],
+            "llm_decisions": report["llm_decisions"],
+            "artifact_status": report["artifact_status"],
+            "counts": report["counts"],
+            "validation": report["validation"],
+            "scan_mode": "passive",
+            "unified_path": str(unified_path),
+        }
+        (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"unified   : {unified_path}")
         print("\n✅ FULL RECON PIPELINE VERIFIED: Passive-only unified_recon.json + HTML report ready!")
         return 0
@@ -691,7 +720,7 @@ def main() -> int:
                 f"[🔗 HANDOFF] Piping Passive JSON ({p_json.name}) -> Active Recon | "
                 f"Domain={eff_domain or 'local'} | SANs={len(sans)} | "
                 f"Passive Secrets={len(p_intel['exposed_secrets'])} | "
-                f"Vuln Libs={p_intel['counts'].get('vulnerable_libs_count', 0)}"
+                f"Vuln Libs={p_intel['counts'].get('vulnerable_libraries_count', 0)}"
             )
         except Exception as exc:
             print(f"[⚠️ HANDOFF] Passive pre-parse warning: {exc}")
@@ -703,13 +732,18 @@ def main() -> int:
         "active_host": host_addr,
         "active_url": target_url,
     }
-    recon_manager.main(
-        passive_source=str(p_json) if (p_json and usable) else "none",
-        manual_override=manual_override,
-        skip_web_recon=args.skip_web_recon,
-        httpx_limit=args.httpx_limit,
-        skip_triage=not (p_json and usable),
-    )
+    recon_exit_code = 0
+    try:
+        recon_manager.main(
+            passive_source=str(p_json) if (p_json and usable) else "none",
+            manual_override=manual_override,
+            skip_web_recon=args.skip_web_recon,
+            httpx_limit=args.httpx_limit,
+            skip_triage=not (p_json and usable),
+        )
+    except SystemExit as exc:
+        recon_exit_code = exc.code if isinstance(exc.code, int) else (1 if exc.code else 0)
+        print(f"[⚠️ HANDOFF] Active recon exited with code {recon_exit_code}; persisting passive enrichment.")
 
     # Enrich final unified_recon.json with complete Passive Scan results & Graph Nodes
     unified_path = run_dir / "unified_recon.json"
@@ -734,9 +768,19 @@ def main() -> int:
             intel_brief=rep.get("intel_brief"),
         )
         unified_path.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
+        manifest_path = run_dir / "manifest.json"
+        if manifest_path.exists():
+            try:
+                mf = json.loads(manifest_path.read_text(encoding="utf-8"))
+                mf["scan_mode"] = "full"
+                mf.setdefault("artifact_status", {})["passive"] = rep["artifact_status"]["passive"]
+                mf.setdefault("counts", {})["passive_findings"] = rep.get("counts", {}).get("passive_findings", 0)
+                manifest_path.write_text(json.dumps(mf, indent=2, ensure_ascii=False), encoding="utf-8")
+            except Exception as exc:
+                print(f"[⚠️ HANDOFF] Could not update manifest.json: {exc}")
         print(f"[✅ HANDOFF] Merged Passive + Active intelligence into {unified_path}")
 
-    return 0
+    return recon_exit_code
 
 
 if __name__ == "__main__":
