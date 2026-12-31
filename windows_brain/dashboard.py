@@ -22,7 +22,7 @@ from typing import Any
 import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -34,6 +34,7 @@ ENTERPRISE_LAB_PY = ROOT_DIR.parent / "kali_server" / "mega_enterprise_lab.py"
 VULN_LAB_PY = ROOT_DIR.parent / "kali_server" / "mega_vuln_lab.py"
 
 STAGES = [
+    "passive",
     "triage",
     "subfinder",
     "nmap",
@@ -256,10 +257,15 @@ class RunManager:
         if m_run:
             self.current_run_id = m_run.group(1)
 
+        if "[⏭️ PASSIVE]" in line:
+            self.stages["passive"] = "skipped"
+        elif "[⚠️ PASSIVE]" in line:
+            self.stages["passive"] = "done"
+
         if "[⏭️ LEVEL 1]" in line or "Passive Triage skipped" in line:
             self.stages["triage"] = "skipped"
         elif "[⚠️ LEVEL 1]" in line:
-            self.stages["triage"] = "failed"
+            self.stages["triage"] = "done"
         for skip_tok, st_key in (
             ("SKIP Subfinder", "subfinder"),
             ("SKIP Nmap", "nmap"),
@@ -274,6 +280,7 @@ class RunManager:
                 else:
                     self.stages[st_key] = "skipped"
         patterns = [
+            ("passive", "[⚡ PASSIVE]", "[✅ PASSIVE]", "[❌ PASSIVE]"),
             ("triage", "LEVEL 1] Processing", "[✅ LEVEL 1]", None),
             ("subfinder", "[⚡ SUBFINDER]", "[✅ SUBFINDER]", "[❌ SUBFINDER]"),
             ("nmap", "[⚡ NMAP]", "[✅ NMAP]", "[❌ NMAP]"),
@@ -299,21 +306,27 @@ class RunManager:
             if self.running:
                 return {"ok": False, "error": "A scan is already running."}
 
-            cmd = [sys.executable, "-u", str(ROOT_DIR / "recon_manager.py")]
-            skip_triage = bool(config.get("skip_triage"))
+            cmd = [sys.executable, "-u", str(ROOT_DIR / "unified_runner.py")]
+            engine_mode = str(config.get("engine_mode") or "").strip().lower()
+            if engine_mode not in ("passive", "active", "full"):
+                engine_mode = "active" if bool(config.get("skip_triage")) else "full"
+
             if config.get("lab"):
-                cmd.append("--lab")
+                cmd.extend(["--mode", "full", "--lab"])
+                engine_mode = "full"
             else:
+                cmd.extend(["--mode", engine_mode])
                 cmd.extend(["--domain", str(config.get("domain") or "").strip()])
                 cmd.extend(["--host", str(config.get("host") or "").strip()])
                 cmd.extend(["--url", str(config.get("url") or "").strip()])
-                if skip_triage:
-                    cmd.extend(["--passive", "none"])
-                elif config.get("passive"):
-                    cmd.extend(["--passive", str(config["passive"]).strip()])
+                if engine_mode in ("passive", "full"):
+                    p_src = str(config.get("passive") or "live").strip()
+                    if p_src.lower() in ("", "none", "skip"):
+                        p_src = "live"
+                    cmd.extend(["--passive-source", p_src])
+                if config.get("skip_ai_triage"):
+                    cmd.append("--skip-ai-triage")
 
-            if skip_triage:
-                cmd.append("--skip-triage")
             if config.get("httpx_limit") is not None and str(config.get("httpx_limit")).strip() != "":
                 try:
                     limit_val = max(1, min(500, int(config["httpx_limit"])))
@@ -332,7 +345,7 @@ class RunManager:
             self.finished_at = None
             self.exit_code = None
             self.current_run_id = None
-            self.active_stage = "triage"
+            self.active_stage = "subfinder" if engine_mode == "active" else "passive"
             self.stages = {s: "idle" for s in STAGES}
             self.logs.clear()
             self.cmd_display = " ".join(cmd)
@@ -369,7 +382,7 @@ class RunManager:
                         level = "error"
                     elif "[✅" in line or "PASSED" in line or "VERIFIED" in line:
                         level = "success"
-                    elif "[⚡" in line or "[🧠" in line or "[🛡️" in line:
+                    elif "[⚡" in line or "[🧠" in line or "[🛡️" in line or "[🔗" in line:
                         level = "accent"
                     elif "⚠️" in line or "WARNING" in line:
                         level = "warn"
@@ -808,6 +821,29 @@ async def api_run_detail(request: Request):
     return JSONResponse(data)
 
 
+async def api_run_passive_html(request: Request):
+    run_id = request.path_params["run_id"]
+    if not run_id or "/" in run_id or "\\" in run_id or ".." in run_id:
+        return HTMLResponse("<h3>Invalid run_id</h3>", status_code=400)
+    run_dir = _resolve_run_dir(run_id)
+    if not run_dir:
+        return HTMLResponse("<h3>Run not found</h3>", status_code=404)
+    html_path = run_dir / "passive_scan.html"
+    if not html_path.exists():
+        p_json = run_dir / "passive_scan.json"
+        p_data = _safe_load_json(p_json) if p_json.exists() else None
+        if not isinstance(p_data, dict):
+            u_data = _safe_load_json(run_dir / "unified_recon.json")
+            if isinstance(u_data, dict) and isinstance(u_data.get("passive_scan"), dict):
+                p_data = u_data["passive_scan"]
+        if isinstance(p_data, dict):
+            from unified_runner import render_passive_html
+            await asyncio.to_thread(render_passive_html, p_data, html_path)
+    if not html_path.exists():
+        return HTMLResponse("<h3>No standalone Passive HTML report available for this assessment.</h3>", status_code=404)
+    return HTMLResponse(html_path.read_text(encoding="utf-8"))
+
+
 async def api_runs_start(request: Request):
     try:
         body = await request.json()
@@ -1024,6 +1060,7 @@ routes = [
     Route("/api/runs/start", api_runs_start, methods=["POST"]),
     Route("/api/runs/stop", api_runs_stop, methods=["POST"]),
     Route("/api/runs/stream", api_runs_stream),
+    Route("/api/runs/{run_id}/passive-html", api_run_passive_html),
     Route("/api/runs/{run_id}", api_run_detail),
     Route("/api/portfolio", api_portfolio),
     Route("/api/passive/upload", api_passive_upload, methods=["POST"]),
