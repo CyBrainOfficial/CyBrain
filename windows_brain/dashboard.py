@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-dashboard.py — VEXORA Red-Team Command Center (Starlette + Uvicorn)
+dashboard.py — CyBrain Red-Team Command Center (Starlette + Uvicorn)
 Run: python dashboard.py
 Open: http://127.0.0.1:8050
 """
@@ -590,7 +590,7 @@ async def api_labs_list(request: Request):
         })
     # Also include local Python testbeds
     for lid, name, stack, url, port_note, passive, test_type in (
-        ("mega_vulnlab", "VEXORA VulnLab", "Local Python Multi-Service Mock", "http://127.0.0.1:8888", "Built-in --lab (ports 8888/2121/2222).", "lab_passive_output.json", "full_l1_l2a"),
+        ("mega_vulnlab", "CyBrain VulnLab", "Local Python Multi-Service Mock", "http://127.0.0.1:8888", "Built-in --lab (ports 8888/2121/2222).", "lab_passive_output.json", "full_l1_l2a"),
         ("nexuscorp", "NexusCorp Enterprise Lab", "Simulated Apache/PHP + 17 FP Traps", "http://172.19.0.1:9090", "Level 1 + 2A ground-truth lab (ports 9090/9091).", "nexuscorp_passive_output.json", "full_l1_l2a"),
     ):
         proc = _LOCAL_PY_PROCS.get(lid)
@@ -728,7 +728,7 @@ app.add_middleware(_NoCacheUIMiddleware)
 
 
 if __name__ == "__main__":
-    host = os.getenv("VEXORA_UI_HOST") or os.getenv("MEGA_UI_HOST", "127.0.0.1")
-    port = int(os.getenv("VEXORA_UI_PORT") or os.getenv("MEGA_UI_PORT", "8050"))
-    print(f"\n[VEXORA] Red-Team Command Center running at: http://{host}:{port}\n")
+    host = os.getenv("CYBRAIN_UI_HOST") or os.getenv("VEXORA_UI_HOST") or os.getenv("MEGA_UI_HOST", "127.0.0.1")
+    port = int(os.getenv("CYBRAIN_UI_PORT") or os.getenv("VEXORA_UI_PORT") or os.getenv("MEGA_UI_PORT", "8050"))
+    print(f"\n[CyBrain] Red-Team Command Center running at: http://{host}:{port}\n")
     uvicorn.run(app, host=host, port=port, log_level="warning")
