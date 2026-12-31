@@ -9,10 +9,10 @@ NO outbound requests, NO real credentials).
 
 Designed to exercise the FULL team workflow end-to-end:
   1) Teammates' Passive Scanner (GP-27-FCDS) -> exports passive_scan.json
-  2) VEXORA Level 1 Triage (Agent_triage.py) -> Intel Brief
-  3) VEXORA Level 2A Active Recon (Nmap, WhatWeb, httpx, Katana -fx,
+  2) CyBrain Level 1 Triage (Agent_triage.py) -> Intel Brief
+  3) CyBrain Level 2A Active Recon (Nmap, WhatWeb, httpx, Katana -fx,
      Dirsearch Tech-Aware, SecretFinder) + False-Positive Traps!
-  4) VEXORA Web Attack Target Classification & Graph Seed (Easy / Medium / Hard)
+  4) CyBrain Web Attack Target Classification & Graph Seed (Easy / Medium / Hard)
 
 Default Ports:
   - 9090 : Main WebApp & Multi-VHost Portal (Apache/2.4.49 + PHP/7.4.3 simulation)
@@ -267,7 +267,7 @@ HOME_HTML = """<!DOCTYPE html>
 </head>
 <body>
   <h1>NexusCorp Enterprise Portal (Local Security Testbed)</h1>
-  <p>Multi-tier simulation environment for Passive Scanner &amp; VEXORA Agents.</p>
+  <p>Multi-tier simulation environment for Passive Scanner &amp; CyBrain Agents.</p>
 
   <h2>Easy &amp; Medium Endpoints</h2>
   <ul>
