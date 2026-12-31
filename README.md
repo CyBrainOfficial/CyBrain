@@ -1,6 +1,6 @@
 <div align="center">
 
-# VEXORA
+# CyBrain
 
 **A Unified Passive & Active Multi-Agent Security Assessment Platform**
 
@@ -18,7 +18,7 @@
 
 ## Overview
 
-**VEXORA** combines **Level 1 passive triage** with a **Level 2A 7-tool active reconnaissance pipeline** orchestrated by local **CrewAI** agents powered by **Ollama (`qwen2.5:7b`)** over a **FastMCP SSE** bridge to **Kali Linux**. A deterministic Python merge engine normalizes tool artifacts into `unified_recon.json` and emits Neo4j-ready attack-graph seeds (`graph_seed`) with zero LLM token overhead.
+**CyBrain** combines **Level 1 passive triage** with a **Level 2A 7-tool active reconnaissance pipeline** orchestrated by local **CrewAI** agents powered by **Ollama (`qwen2.5:7b`)** over a **FastMCP SSE** bridge to **Kali Linux**. A deterministic Python merge engine normalizes tool artifacts into `unified_recon.json` and emits Neo4j-ready attack-graph seeds (`graph_seed`) with zero LLM token overhead.
 
 > **Scope Notice:** This repository implements the **non-exploitative reconnaissance & attack-surface mapping phase** for authorized local security labs.
 
@@ -26,7 +26,7 @@
 
 ## Architecture
 
-![VEXORA — Architecture & Data Flow](docs/vexora_architecture.jpg)
+![CyBrain — Architecture & Data Flow](docs/cybrain_architecture.jpg)
 
 ---
 
@@ -83,7 +83,7 @@ Or double-click **`START_DASHBOARD.bat`** (`http://127.0.0.1:8050`) / **`START_C
 ## Repository Structure
 
 ```text
-Vexora/
+CyBrain/
 ├── README.md                              # Project overview & architecture
 ├── README_SETUP.md                        # Full teammate setup guide
 ├── START_DASHBOARD.bat                    # 1-click Web UI launcher (:8050)
@@ -113,16 +113,15 @@ Vexora/
 │   ├── test_full_recon_integration.py     # Offline integration test suite
 │   └── requirements_windows.txt           # Windows Python deps
 └── docs/
-    ├── vexora_architecture.jpg            # Architecture & data flow poster
-    ├── VEXORA_Final_11_Tests_Report.pdf   # Full evaluation report (text & tables)
+    ├── cybrain_architecture.jpg           # Architecture & data flow poster
+    ├── CyBrain_Final_11_Tests_Report.pdf  # Final 11-test report (text & tables)
     ├── Passive_Scanner_Evaluation_Report.pdf
-    ├── ENTERPRISE_LAB_GUIDE.md
-    ├── ENTERPRISE_LAB_GROUND_TRUTH.json
-    └── PROJECT_MEGA_*.pdf                 # Pre-rename archived reports
+    ├── VexoraGraduationProjectReport.pdf  # Uploaded GP1 report (pre-rename filename)
+    └── ENTERPRISE_LAB_GUIDE.md
 ```
 
 ---
 
 ## Authorized Use & Ethics
 
-VEXORA is built strictly for **academic research and authorized local testing**. `safety_guard.py` enforces target scope validation across both Windows and Kali before tool execution. Never run active reconnaissance against systems you do not own or have explicit written permission to test.
+CyBrain is built strictly for **academic research and authorized local testing**. `safety_guard.py` enforces target scope validation across both Windows and Kali before tool execution. Never run active reconnaissance against systems you do not own or have explicit written permission to test.
