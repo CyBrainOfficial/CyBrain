@@ -11,6 +11,7 @@ mcp_env/
 # Runtime outputs & logs
 mega_runs/
 vexora_runs/
+cybrain_runs/
 *.log
 *.tmp
 *.bak
