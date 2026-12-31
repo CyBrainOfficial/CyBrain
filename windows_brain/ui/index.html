@@ -4,280 +4,577 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-store" />
-  <title>CyBrain — Security Recon</title>
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <title>VEXORA — Attack Surface Intelligence</title>
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
-  <!-- Simple Top Navigation -->
+  <!-- Single-Row Enterprise Navigation -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-icon">C</div>
-      <span class="brand-name">CyBrain</span>
+      <div class="brand-icon">V</div>
+      <div class="brand-text">
+        <span class="brand-name">VEXORA</span>
+        <span class="brand-sub">Attack Surface Intelligence</span>
+      </div>
     </div>
 
     <nav class="nav" id="topNav">
-      <button type="button" class="nav-btn active" data-view="scan">Scan</button>
-      <button type="button" class="nav-btn" data-view="results">Results</button>
-      <button type="button" class="nav-btn" data-view="labs">Labs</button>
-      <button type="button" class="nav-btn" data-view="benchmarks">Paper Table</button>
+      <button type="button" class="nav-btn active" data-view="scan">New Scan</button>
+      <button type="button" class="nav-btn" data-view="results">
+        Assessments <span class="nav-count" id="navRunsCount">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="portfolio">
+        Assets &amp; Exposure <span class="nav-count" id="navAssetsCount">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="history">History &amp; Reports</button>
     </nav>
 
-    <div class="status-pill" id="globalStatus">
-      <span class="dot"></span>
-      <span id="globalStatusText">Ready</span>
+    <div class="topbar-meta">
+      <span class="telemetry-chip" title="Local AI Engine">
+        <span class="dot-sm ok"></span>
+        <span id="chipModel">qwen2.5</span>
+      </span>
+      <span class="telemetry-chip" title="Scanner Engine Endpoint">
+        <span class="dot-sm ok"></span>
+        <span id="chipKali">Scanner</span>
+      </span>
+      <div class="status-pill" id="globalStatus">
+        <span class="dot"></span>
+        <span id="globalStatusText">Ready</span>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- ==================== VIEW 1: SIMPLE SCAN ==================== -->
+    <!-- ==================== VIEW 1: NEW SCAN ==================== -->
     <section class="view active" id="view-scan">
       <div class="hero">
-        <h1>Run a Security Recon Scan</h1>
-        <p>Pick a target, choose a scan type, and click Start. Everything else is handled automatically.</p>
+        <h1>Start Security Assessment</h1>
+        <p>Enter any target domain, web application URL, or IP address to map attack surface and prioritize exposures.</p>
       </div>
 
       <div class="scan-card">
-        <!-- Step 1 -->
         <div class="step-block">
-          <div class="step-label"><span>1</span> Target URL or IP</div>
-          <input id="inTarget" class="big-input" type="text" placeholder="http://172.19.0.1:8888" value="http://172.19.0.1:8888" />
-          <div class="quick-picks" id="quickPicks">
-            <button type="button" class="pill-pick" data-preset="mega_vulnlab">CyBrain Lab</button>
-            <button type="button" class="pill-pick" data-preset="nexuscorp">NexusCorp</button>
-            <button type="button" class="pill-pick" data-preset="juiceshop">Juice Shop</button>
-            <button type="button" class="pill-pick" data-preset="dvwa">DVWA</button>
-            <button type="button" class="pill-pick" data-preset="webgoat">WebGoat</button>
-            <button type="button" class="pill-pick" data-preset="vampi">VAmPI</button>
-            <button type="button" class="pill-pick ghost-pick" data-goto="labs">More labs →</button>
+          <div class="step-label"><span>1</span> Target Scope</div>
+          <div class="target-input-row">
+            <input id="inTarget" class="big-input" type="text" placeholder="https://app.company.com or http://10.0.0.5:8080" />
+            <button id="btnSaveTarget" class="btn-save-target" type="button" title="Pin this target for quick re-scans">+ Save</button>
           </div>
+          <div class="saved-targets-bar" id="savedTargetsBar"></div>
         </div>
 
-        <!-- Step 2 -->
         <div class="step-block">
-          <div class="step-label"><span>2</span> Scan Type</div>
+          <div class="step-label"><span>2</span> Scan Engine Mode</div>
           <div class="mode-cards" id="modeCards">
-            <button type="button" class="mode-card" data-mode="quick">
-              <strong>Quick Check</strong>
-              <span>Ports &amp; tech stack only</span>
+            <button type="button" class="mode-card" data-engine="passive">
+              <div class="mc-tag passive">PASSIVE</div>
+              <strong>Passive Scan Only</strong>
+              <span>5 non-intrusive checks: Secrets, JS Lib CVEs, Cookies, Headers &amp; CORS</span>
             </button>
-            <button type="button" class="mode-card active" data-mode="standard">
-              <strong>Standard Scan</strong>
-              <span>Full active recon (recommended)</span>
+            <button type="button" class="mode-card" data-engine="active">
+              <div class="mc-tag active-tag">ACTIVE</div>
+              <strong>Active Scan Only</strong>
+              <span>7 active recon agents: Subfinder, Nmap, WhatWeb, httpx, Katana, Dirsearch &amp; Secrets</span>
             </button>
-            <button type="button" class="mode-card" data-mode="full">
-              <strong>Full Scan</strong>
-              <span>Passive triage + active recon</span>
+            <button type="button" class="mode-card active" data-engine="full">
+              <div class="mc-tag full">UNIFIED · RECOMMENDED</div>
+              <strong>Passive → Active Pipeline</strong>
+              <span>Runs Passive first, pipes JSON directly into AI Triage &amp; Active Recon</span>
             </button>
           </div>
         </div>
 
-        <!-- Optional Advanced Drawer (Collapsed by default) -->
         <details class="advanced-box" id="advancedBox">
-          <summary>Advanced options</summary>
+          <summary>Scope &amp; engine options</summary>
           <div class="adv-grid">
-            <div class="field">
-              <label for="inPreset">All Target Presets</label>
-              <select id="inPreset">
-                <option value="">Custom target</option>
-                <option value="mega_vulnlab">CyBrain VulnLab (--lab)</option>
-                <option value="nexuscorp">NexusCorp Enterprise (L1 + L2A)</option>
-                <option value="vampi">VAmPI (Flask REST API)</option>
-                <option value="dvwa">DVWA (Apache / PHP)</option>
-                <option value="webgoat">OWASP WebGoat (Java / Spring)</option>
-                <option value="juiceshop">OWASP Juice Shop (Angular SPA)</option>
-                <option value="mutillidae">OWASP Mutillidae II (PHP Unauth)</option>
-                <option value="dvga">DVGA (GraphQL API)</option>
-                <option value="dvna">Appsecco DVNA (Node.js SSR)</option>
-                <option value="httpd_2449">Vulhub Apache 2.4.49 (Real CVE)</option>
-                <option value="metasploitable2">Metasploitable 2 (Multi-Port)</option>
-                <option value="genetec">Genetec VDP (public)</option>
-                <option value="stadler">Stadler Rail VDP (public)</option>
-              </select>
+            <div class="field full-span" id="passiveOptionsWrap">
+              <label for="inPassive">Passive Scanner Source</label>
+              <div class="passive-row">
+                <select id="inPassive"></select>
+                <label class="btn-upload-lbl" title="Upload a custom passive recon JSON report">
+                  Upload JSON
+                  <input id="inPassiveUpload" type="file" accept=".json,application/json" style="display:none;" />
+                </label>
+              </div>
+              <div id="uploadStatus" class="upload-hint"></div>
+              <label class="inline-chk" id="passiveAiWrap" style="display:none;">
+                <input id="inPassiveAi" type="checkbox" checked />
+                Run Level-1 AI Triage synthesis on Passive output (auto-falls back if offline)
+              </label>
             </div>
-            <div class="field">
-              <label for="inHost">Host / IP for Nmap (blank skips Nmap)</label>
-              <input id="inHost" type="text" value="172.19.0.1" />
-            </div>
-            <div class="field">
-              <label for="inDomain">Subdomain Domain (optional)</label>
-              <input id="inDomain" type="text" value="" placeholder="Leave blank for local labs" />
-            </div>
-            <div class="field">
-              <label for="inPassive">Passive Report JSON</label>
-              <select id="inPassive"></select>
-            </div>
-            <div class="field">
-              <label for="inHttpxLimit">Max Live Targets (httpx)</label>
-              <input id="inHttpxLimit" type="number" min="1" max="500" value="30" />
-            </div>
-            <div class="adv-checks">
-              <label><input id="inUseLabFlag" type="checkbox" /> Use built-in <code>--lab</code></label>
-              <label><input id="inWebOnly" type="checkbox" /> Web only (skip Nmap)</label>
+
+            <div class="adv-subgrid full-span" id="activeOptionsWrap">
+              <div class="field">
+                <label for="inHost">Target Host / IP (Nmap — blank skips port scan)</label>
+                <input id="inHost" type="text" placeholder="Auto-detected from target URL" />
+              </div>
+              <div class="field">
+                <label for="inDomain">Root Domain (Subdomain discovery — optional)</label>
+                <input id="inDomain" type="text" placeholder="e.g. company.com" />
+              </div>
+              <div class="field">
+                <label for="inHttpxLimit">Max Live Endpoints (httpx)</label>
+                <input id="inHttpxLimit" type="number" min="1" max="500" value="30" />
+              </div>
+              <div class="field">
+                <label for="inActiveDepth">Active Recon Depth</label>
+                <select id="inActiveDepth">
+                  <option value="full">Full Active Web &amp; Network Recon</option>
+                  <option value="surface">Quick Surface Discovery (Ports &amp; Tech Only)</option>
+                </select>
+              </div>
+              <div class="adv-checks">
+                <label><input id="inWebOnly" type="checkbox" /> Web Application Only (Skip Port Scan)</label>
+              </div>
             </div>
           </div>
         </details>
 
-        <!-- Step 3: Action -->
         <div class="action-row">
-          <button id="btnLaunch" class="btn-start" type="button">&#9654; Start Scan</button>
-          <button id="btnStop" class="btn-stop" type="button" style="display:none;">&#9632; Stop Scan</button>
+          <button id="btnLaunch" class="btn-start" type="button">&#9654; Launch Assessment</button>
+          <button id="btnStop" class="btn-stop" type="button" style="display:none;">&#9632; Stop Assessment</button>
         </div>
 
-        <div class="env-hint" id="envHint">Local AI ready · Kali MCP connected</div>
+        <div class="env-hint" id="envHint">AI Engine ready · Scanner connected</div>
       </div>
 
-      <!-- Clean Live Progress Panel (visible when running or right after a scan) -->
+      <!-- Live Progress Panel with 9-Stage Pipeline Stepper -->
       <div class="progress-card" id="progressCard" style="display:none;">
         <div class="progress-head">
-          <strong id="progressTitle">Scanning...</strong>
-          <span id="progressMeta" class="mono-muted">Starting</span>
+          <strong id="progressTitle">Running assessment...</strong>
+          <div class="progress-head-right">
+            <span id="progressTimer" class="mono-pill">00:00</span>
+            <span id="progressMeta" class="mono-muted">0%</span>
+          </div>
         </div>
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="mini-steps" id="miniSteps">
-          <span data-stage="triage">Triage</span>
-          <span data-stage="subfinder">Subdomains</span>
-          <span data-stage="nmap">Ports</span>
-          <span data-stage="whatweb">Tech</span>
-          <span data-stage="httpx">Live</span>
-          <span data-stage="katana">Crawl</span>
-          <span data-stage="dirsearch">Paths</span>
-          <span data-stage="secretfinder">Secrets</span>
-          <span data-stage="merge">Summary</span>
+
+        <div class="stepper ten" id="liveStepper">
+          <div class="step" data-stage="passive"><div class="step-name">Passive</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="triage"><div class="step-name">L1 Triage</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="subfinder"><div class="step-name">Subfinder</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="nmap"><div class="step-name">Nmap</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="whatweb"><div class="step-name">WhatWeb</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="httpx"><div class="step-name">httpx</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="katana"><div class="step-name">Katana</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="dirsearch"><div class="step-name">Dirsearch</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="secretfinder"><div class="step-name">Secrets</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="merge"><div class="step-name">Merge</div><div class="step-state">idle</div></div>
         </div>
+
         <div class="progress-foot">
           <span id="progressLastLine" class="mono-muted">Waiting for output...</span>
-          <button id="btnOpenResults" class="link-btn" type="button" style="display:none;">Open Results →</button>
+          <div class="progress-actions">
+            <button id="btnToggleMiniLog" class="btn-subtle xs" type="button">View Live Console</button>
+            <button id="btnOpenResults" class="link-btn" type="button" style="display:none;">Open Assessment →</button>
+          </div>
         </div>
+        <div id="miniConsoleBox" class="console-box mini" style="display:none;"></div>
       </div>
+
+      <!-- Recent Assessments -->
+      <section class="recent-section">
+        <div class="section-head">
+          <div>
+            <h3>Recent Assessments</h3>
+            <span class="sub">Jump directly into your latest runs or review organization posture</span>
+          </div>
+          <div class="section-head-actions">
+            <button id="btnJumpPortfolio" class="btn-subtle" type="button">Assets &amp; Exposure</button>
+            <button id="btnViewAllRuns" class="btn-subtle" type="button">All Assessments →</button>
+          </div>
+        </div>
+        <div id="recentScansGrid" class="recent-grid">
+          <div class="empty">Loading recent assessments...</div>
+        </div>
+      </section>
     </section>
 
-    <!-- ==================== VIEW 2: CLEAN RESULTS ==================== -->
+    <!-- ==================== VIEW 2: ASSESSMENTS ==================== -->
     <section class="view" id="view-results">
       <div class="results-top">
         <div>
-          <h2>Scan Results</h2>
-          <p class="sub" id="resultsSubtitle">Select a completed scan to inspect findings.</p>
+          <div class="title-with-badge">
+            <h2>Assessment Details</h2>
+            <span id="scanModeBadge" class="mode-pill full">FULL PIPELINE</span>
+            <span id="passiveGradeBadge" class="grade-pill" style="display:none;">Grade -</span>
+            <span id="validationBadge" class="badge">No run</span>
+          </div>
+          <p class="sub" id="resultsSubtitle">Select an assessment to inspect attack paths, findings, and AI analysis.</p>
         </div>
         <div class="results-picker">
           <select id="runSelect" class="clean-select"></select>
+          <button id="btnCompareRuns" class="btn-subtle" type="button" title="Compare two assessments side by side">⇄ Compare</button>
+          <button id="btnExportReport" class="btn-subtle" type="button" title="Export clean standalone HTML executive report">📄 Executive Report</button>
           <button id="btnRefreshRuns" class="btn-subtle" type="button">Refresh</button>
-          <button id="btnDownloadJson" class="btn-subtle" type="button">Export JSON</button>
+          <button id="btnDownloadJson" class="btn-accent" type="button">Export JSON</button>
         </div>
       </div>
 
-      <!-- Only 4 Simple Numbers (was 6 dense pairs) -->
-      <div class="stat-row">
-        <div class="stat-box"><div class="stat-num" id="statServices">-</div><div class="stat-lbl">Open Ports</div></div>
-        <div class="stat-box"><div class="stat-num" id="statUrls">-</div><div class="stat-lbl">URLs Found</div></div>
-        <div class="stat-box"><div class="stat-num" id="statPaths">-</div><div class="stat-lbl">Hidden Paths</div></div>
-        <div class="stat-box accent"><div class="stat-num" id="statSecrets">-</div><div class="stat-lbl">Secrets Flagged</div></div>
+      <!-- Single-Row 9-Stage Pipeline Summary -->
+      <div class="stepper-card">
+        <div class="stepper-card-head">
+          <span>Pipeline Execution Summary</span>
+          <span id="validationNote" class="mono-muted">Select an assessment to inspect stage outcomes</span>
+        </div>
+        <div class="stepper ten" id="resultStepper">
+          <div class="step" data-stage="passive"><div class="step-name">Passive</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="triage"><div class="step-name">L1 Triage</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="subfinder"><div class="step-name">Subfinder</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="nmap"><div class="step-name">Nmap</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="whatweb"><div class="step-name">WhatWeb</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="httpx"><div class="step-name">httpx</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="katana"><div class="step-name">Katana</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="dirsearch"><div class="step-name">Dirsearch</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="secretfinder"><div class="step-name">Secrets</div><div class="step-state">idle</div></div>
+          <div class="step" data-stage="merge"><div class="step-name">Merge</div><div class="step-state">idle</div></div>
+        </div>
       </div>
 
+      <!-- Executive Strip: Exposure Score Ring + 6 KPI Cards -->
+      <div class="exec-strip">
+        <div class="risk-card">
+          <div class="risk-gauge-wrap">
+            <svg id="riskGaugeSvg" class="risk-gauge" viewBox="0 0 110 110">
+              <circle class="rg-track" cx="55" cy="55" r="46" />
+              <circle id="riskGaugeFill" class="rg-fill" cx="55" cy="55" r="46" />
+            </svg>
+            <div class="risk-center">
+              <div class="risk-score" id="riskScoreVal">--</div>
+              <div class="risk-of">/100</div>
+            </div>
+          </div>
+          <div class="risk-meta">
+            <div class="risk-label">Exposure Score</div>
+            <span id="riskLevelPill" class="risk-pill info">N/A</span>
+            <div id="riskBreakdown" class="risk-breakdown">Composite risk score weighted by secrets, attack classes, paths, services &amp; inputs.</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi c-cyan">
+            <div class="kpi-label">Services &amp; Live Assets</div>
+            <div class="kpi-val" id="kpiServices">--</div>
+            <div class="kpi-sub" id="kpiServicesSub">Ports / live hosts</div>
+          </div>
+          <div class="kpi c-emerald">
+            <div class="kpi-label">Crawled URLs &amp; Forms</div>
+            <div class="kpi-val" id="kpiUrls">--</div>
+            <div class="kpi-sub" id="kpiUrlsSub">Web crawl surface</div>
+          </div>
+          <div class="kpi c-amber">
+            <div class="kpi-label">Sensitive &amp; Hidden Paths</div>
+            <div class="kpi-val" id="kpiHidden">--</div>
+            <div class="kpi-sub" id="kpiHiddenSub">Directory discovery</div>
+          </div>
+          <div class="kpi c-rose">
+            <div class="kpi-label">Exposed Secrets</div>
+            <div class="kpi-val" id="kpiSecrets">--</div>
+            <div class="kpi-sub" id="kpiSecretsSub">JS + Passive</div>
+          </div>
+          <div class="kpi c-violet">
+            <div class="kpi-label">Attack Vectors</div>
+            <div class="kpi-val" id="kpiTargets">--</div>
+            <div class="kpi-sub" id="kpiTargetsSub">12 OWASP classes</div>
+          </div>
+          <div class="kpi c-red clickable" id="kpiGraphCard" title="Open interactive Attack Graph">
+            <div class="kpi-label">Attack Graph ↗</div>
+            <div class="kpi-val" id="kpiGraph">--</div>
+            <div class="kpi-sub" id="kpiGraphSub">Nodes / Edges</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assessment Workspace Sub-Tabs -->
       <div class="panel">
         <div class="sub-tabs">
-          <button type="button" class="sub-tab active" data-subtab="findings">Findings</button>
-          <button type="button" class="sub-tab" data-subtab="ai">AI Summary</button>
-          <button type="button" class="sub-tab" data-subtab="graph">Attack Map</button>
-          <button type="button" class="sub-tab" data-subtab="log">Live Log</button>
-          <button type="button" class="sub-tab" data-subtab="raw">JSON</button>
+          <button type="button" class="sub-tab active" data-subtab="overview">Executive Brief</button>
+          <button type="button" class="sub-tab" data-subtab="passive" id="subTabBtnPassive">Passive Posture</button>
+          <button type="button" class="sub-tab" data-subtab="graph">Attack Graph</button>
+          <button type="button" class="sub-tab" data-subtab="findings">Findings</button>
+          <button type="button" class="sub-tab" data-subtab="ai">AI Analysis</button>
+          <button type="button" class="sub-tab" data-subtab="log">Live Console</button>
+          <button type="button" class="sub-tab" data-subtab="raw">Raw Artifact</button>
         </div>
 
-        <div class="sub-pane active" id="sub-findings">
+        <!-- Sub-Tab 1: Executive Brief -->
+        <div class="sub-pane active" id="sub-overview">
+          <div id="passiveHandoffCard" class="handoff-card" style="display:none;"></div>
+          <div id="overviewHeroPath" class="hero-path-card"></div>
+
+          <div class="overview-grid">
+            <div class="ov-card">
+              <div class="ov-head">
+                <strong>Attack Surface Breakdown</strong>
+                <span class="mono-muted">Click any bar to filter Findings</span>
+              </div>
+              <div id="attackClassChart" class="hbar-chart">
+                <div class="empty">No classified vectors yet.</div>
+              </div>
+            </div>
+
+            <div class="ov-card">
+              <div class="ov-head">
+                <strong>Critical Exposure Alerts</strong>
+                <span class="mono-muted">Deduplicated highlights</span>
+              </div>
+              <div id="exposureBox" class="exposure-list">
+                <div class="empty">No exposure alerts flagged.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-card" style="margin-top:14px;">
+            <div class="ov-head">
+              <strong>Asset &amp; Service Inventory</strong>
+              <span class="mono-muted">Detected ports, versions &amp; technology stack</span>
+            </div>
+            <div id="techChips" class="dec-chips" style="margin-bottom:10px;"></div>
+            <div id="servicesList" class="services-grid">
+              <div class="empty">No services discovered.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-Tab 2: Passive Posture (5-Module Audit) -->
+        <div class="sub-pane" id="sub-passive">
+          <div id="passiveWorkspace"></div>
+        </div>
+
+        <!-- Sub-Tab 3: Enterprise Attack Flow Graph -->
+        <div class="sub-pane" id="sub-graph">
+          <div class="graph-toolbar">
+            <input id="graphSearch" class="clean-input sm" type="text" placeholder="Search node... (/)" />
+
+            <div class="seg-group" role="group" aria-label="View density">
+              <button id="btnGraphFocus" class="seg-btn active" type="button" title="High-signal assets, exposures &amp; top findings only">Focus View</button>
+              <button id="btnGraphFull" class="seg-btn" type="button" title="All discovered endpoints and parameters (up to 200)">Full Graph</button>
+            </div>
+
+            <div class="seg-group" role="group" aria-label="Layout">
+              <button id="btnLayoutFlow" class="seg-btn active" type="button">Attack Flow</button>
+              <button id="btnLayoutRadial" class="seg-btn" type="button">Radial Tree</button>
+              <button id="btnLayoutRings" class="seg-btn" type="button">Rings</button>
+            </div>
+
+            <div class="seg-group" role="group" aria-label="Spotlight hops">
+              <button id="btnHop1" class="seg-btn active" type="button">1-Hop</button>
+              <button id="btnHop2" class="seg-btn" type="button">2-Hop</button>
+            </div>
+
+            <button id="btnHighlightPath" class="btn-path" type="button">🎯 AI Attack Path</button>
+
+            <div class="seg-group zoom-group">
+              <button id="btnZoomOut" class="seg-btn" type="button" title="Zoom out">−</button>
+              <button id="btnZoomReset" class="seg-btn" type="button" title="Fit to view">Fit</button>
+              <button id="btnZoomIn" class="seg-btn" type="button" title="Zoom in">+</button>
+            </div>
+            <button id="btnExportGraphPng" class="btn-subtle xs" type="button">📷 PNG</button>
+          </div>
+
+          <div class="graph-workspace" id="graphWorkspace">
+            <div class="graph-wrap">
+              <canvas id="graphCanvas"></canvas>
+              <div class="graph-hint">Hover to spotlight connections · Click node to inspect · Scroll to zoom · Drag to pan</div>
+              <div id="graphTooltip" class="graph-tooltip"></div>
+            </div>
+
+            <aside class="node-inspector" id="nodeInspector">
+              <div class="insp-head">
+                <strong>Node Inspector</strong>
+                <button id="btnCloseInspector" class="btn-subtle xs" type="button">✕</button>
+              </div>
+              <div id="inspectorBody" class="insp-body">
+                <div class="empty">Click any node on the graph to lock and inspect its details and links.</div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="graph-legend-bar">
+            <div id="graphLegend" class="graph-legend"></div>
+            <span id="graphMetaStats" class="mono-muted">0 nodes · 0 edges</span>
+          </div>
+        </div>
+
+        <!-- Sub-Tab 3: Findings Table -->
+        <div class="sub-pane" id="sub-findings">
           <div class="filter-bar">
             <div id="catPills" class="pill-row"></div>
-            <input id="surfaceSearch" class="clean-input" type="text" placeholder="Search findings..." />
+            <div class="findings-controls">
+              <span id="findingsCountLabel" class="mono-muted">0 targets</span>
+              <input id="surfaceSearch" class="clean-input" type="text" placeholder="Filter endpoints, params... (/)" />
+              <button id="btnExportFindingsCsv" class="btn-subtle xs" type="button">Export CSV</button>
+              <button id="btnToggleShowAll" class="btn-subtle xs" type="button" style="display:none;">Show All</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th style="width:160px;">Type</th>
-                  <th>Target / Path</th>
-                  <th style="width:220px;">Details</th>
+                  <th style="width:170px;">Category</th>
+                  <th>Endpoint / Target</th>
+                  <th style="width:240px;">Details / Params</th>
+                  <th style="width:68px;">Copy</th>
                 </tr>
               </thead>
               <tbody id="surfaceTableBody">
-                <tr><td colspan="3" class="empty">No findings yet.</td></tr>
+                <tr><td colspan="4" class="empty">No findings yet.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
+        <!-- Sub-Tab 4: AI Analysis -->
         <div class="sub-pane" id="sub-ai">
-          <div id="decisionsList" class="ai-list"></div>
+          <div id="aiWorkbench"></div>
         </div>
 
-        <div class="sub-pane" id="sub-graph">
-          <div class="graph-wrap">
-            <canvas id="graphCanvas"></canvas>
-            <div id="graphTooltip" class="graph-tooltip"></div>
-            <div id="graphLegend" class="graph-legend"></div>
-          </div>
-        </div>
-
+        <!-- Sub-Tab 5: Live Console -->
         <div class="sub-pane" id="sub-log">
           <div class="log-toolbar">
-            <span class="mono-muted">Live console output</span>
-            <button id="btnClearLog" class="btn-subtle" type="button">Clear</button>
+            <div class="pill-row" id="logFilterRow">
+              <button type="button" class="cat-pill active" data-logfilter="all">All</button>
+              <button type="button" class="cat-pill" data-logfilter="accent">Stages / AI</button>
+              <button type="button" class="cat-pill" data-logfilter="success">Success</button>
+              <button type="button" class="cat-pill" data-logfilter="warn">Warnings</button>
+              <button type="button" class="cat-pill" data-logfilter="error">Errors</button>
+            </div>
+            <div class="log-actions">
+              <label class="auto-scroll-lbl"><input id="logAutoScroll" type="checkbox" checked /> Auto-scroll</label>
+              <button id="btnDownloadLog" class="btn-subtle xs" type="button">Download .log</button>
+              <button id="btnClearLog" class="btn-subtle xs" type="button">Clear</button>
+            </div>
           </div>
           <div id="consoleBox" class="console-box"></div>
         </div>
 
+        <!-- Sub-Tab 6: Raw Artifact -->
         <div class="sub-pane" id="sub-raw">
-          <pre id="rawJsonPre" class="json-pre">No scan selected.</pre>
+          <div class="log-toolbar">
+            <span class="mono-muted">Complete <code>unified_recon.json</code> artifact</span>
+            <div class="log-actions">
+              <button id="btnCopyJson" class="btn-subtle xs" type="button">Copy JSON</button>
+              <button id="btnDownloadJsonRaw" class="btn-accent xs" type="button">Download JSON</button>
+            </div>
+          </div>
+          <pre id="rawJsonPre" class="json-pre">No assessment selected.</pre>
         </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: LABS ==================== -->
-    <section class="view" id="view-labs">
+    <!-- ==================== VIEW 3: ASSETS & EXPOSURE (PORTFOLIO) ==================== -->
+    <section class="view" id="view-portfolio">
       <div class="results-top">
         <div>
-          <h2>Practice Labs</h2>
-          <p class="sub">Start one lab at a time, then click <strong>Scan This Lab</strong> to jump straight to the scanner.</p>
+          <h2>Assets &amp; Exposure</h2>
+          <p class="sub">Organization-wide security posture aggregated across the latest assessment for each unique asset.</p>
         </div>
-        <button id="btnRefreshLabs" class="btn-subtle" type="button">Refresh</button>
+        <div class="results-picker">
+          <button id="btnRefreshPortfolio" class="btn-subtle" type="button">Refresh</button>
+          <button id="btnNewScanFromPortfolio" class="btn-accent" type="button">+ New Scan</button>
+        </div>
       </div>
-      <div id="labsGrid" class="labs-grid">
-        <div class="empty">Loading labs...</div>
+
+      <div class="stat-row five">
+        <div class="stat-box"><div class="stat-num" id="pAssets">-</div><div class="stat-lbl">Monitored Assets</div></div>
+        <div class="stat-box"><div class="stat-num" id="pScans">-</div><div class="stat-lbl">Total Assessments</div></div>
+        <div class="stat-box accent"><div class="stat-num" id="pAvgScore">-</div><div class="stat-lbl">Avg Exposure Score</div></div>
+        <div class="stat-box"><div class="stat-num" id="pSecrets">-</div><div class="stat-lbl">Exposed Secrets</div></div>
+        <div class="stat-box"><div class="stat-num" id="pVectors">-</div><div class="stat-lbl">Classified Vectors</div></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="ov-head">
+          <strong>Risk-Ranked Asset Inventory</strong>
+          <span class="mono-muted">Sorted by highest exposure score</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset / Target</th>
+                <th>Exposure</th>
+                <th>Ports</th>
+                <th>URLs</th>
+                <th>Paths</th>
+                <th>Secrets</th>
+                <th>Top Vector</th>
+                <th>Last Assessed</th>
+                <th style="width:155px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioAssetsBody">
+              <tr><td colspan="9" class="empty">Loading organization inventory...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="panel">
+          <div class="ov-head">
+            <strong>Attack Class Distribution</strong>
+            <span class="mono-muted">Across all monitored assets</span>
+          </div>
+          <div id="portfolioClassChart" class="hbar-chart">
+            <div class="empty">No data yet.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ov-head">
+            <strong>Exposed Service Inventory</strong>
+            <span class="mono-muted">Most common open ports &amp; products</span>
+          </div>
+          <div id="portfolioServicesChart" class="hbar-chart">
+            <div class="empty">No services recorded yet.</div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 4: BENCHMARKS (PAPER TABLE) ==================== -->
-    <section class="view" id="view-benchmarks">
+    <!-- ==================== VIEW 4: HISTORY & REPORTS ==================== -->
+    <section class="view" id="view-history">
       <div class="results-top">
         <div>
-          <h2>Research Paper Results</h2>
-          <p class="sub">All verified multi-lab benchmark runs (click any row to view its findings).</p>
+          <h2>History &amp; Reports</h2>
+          <p class="sub">Complete audit trail of executed assessments, risk ratings, and exportable deliverables.</p>
         </div>
-        <button id="btnRefreshBench" class="btn-subtle" type="button">Refresh</button>
-      </div>
-
-      <div class="stat-row">
-        <div class="stat-box"><div class="stat-num" id="bCount">-</div><div class="stat-lbl">Labs Tested</div></div>
-        <div class="stat-box"><div class="stat-num" id="bTools">-</div><div class="stat-lbl">Tools Succeeded</div></div>
-        <div class="stat-box"><div class="stat-num" id="bTime">-</div><div class="stat-lbl">Total Time</div></div>
-        <div class="stat-box accent"><div class="stat-num" id="bTokens">-</div><div class="stat-lbl">AI Tokens Used</div></div>
+        <div class="results-picker">
+          <button id="btnCompareChecked" class="btn-subtle" type="button" disabled>⇄ Compare Selected (0/2)</button>
+          <button id="btnExportHistoryCsv" class="btn-subtle" type="button">Export Audit CSV</button>
+          <button id="btnRefreshHistory" class="btn-subtle" type="button">Refresh</button>
+        </div>
       </div>
 
       <div class="panel">
+        <div class="filter-bar">
+          <div class="pill-row" id="historyRiskPills">
+            <button type="button" class="cat-pill active" data-hrisk="ALL">All</button>
+            <button type="button" class="cat-pill" data-hrisk="Critical">Critical</button>
+            <button type="button" class="cat-pill" data-hrisk="High">High</button>
+            <button type="button" class="cat-pill" data-hrisk="Medium">Medium</button>
+            <button type="button" class="cat-pill" data-hrisk="Low">Low</button>
+          </div>
+          <input id="historySearch" class="clean-input" type="text" placeholder="Search target or run ID..." />
+        </div>
         <div class="table-wrap tall">
           <table>
             <thead>
               <tr>
-                <th>Lab</th>
+                <th style="width:36px;"></th>
+                <th>Target</th>
+                <th>Run ID</th>
+                <th>Date</th>
+                <th>Risk</th>
                 <th>Tools</th>
-                <th>Time</th>
-                <th>URLs (In-Origin)</th>
-                <th>Forms</th>
-                <th>Paths</th>
                 <th>Secrets</th>
+                <th>Vectors</th>
                 <th>Graph</th>
-                <th>Notes</th>
+                <th style="width:185px;">Actions</th>
               </tr>
             </thead>
-            <tbody id="benchTableBody">
-              <tr><td colspan="9" class="empty">Loading benchmarks...</td></tr>
+            <tbody id="historyTableBody">
+              <tr><td colspan="10" class="empty">Loading assessment history...</td></tr>
             </tbody>
           </table>
         </div>
@@ -285,6 +582,33 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=5"></script>
+  <!-- ==================== MODAL: COMPARE TWO ASSESSMENTS ==================== -->
+  <div class="modal-backdrop" id="compareModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>⇄ Compare Two Assessments</h3>
+          <span class="sub">Spot exposure deltas, new endpoints, and tool reliability changes</span>
+        </div>
+        <button id="btnCloseCompare" class="btn-subtle xs" type="button">✕ Close</button>
+      </div>
+      <div class="compare-pickers">
+        <div class="field">
+          <label for="compareRunA">Baseline Assessment (A)</label>
+          <select id="compareRunA" class="clean-select full"></select>
+        </div>
+        <div class="compare-vs">VS</div>
+        <div class="field">
+          <label for="compareRunB">Target Assessment (B)</label>
+          <select id="compareRunB" class="clean-select full"></select>
+        </div>
+      </div>
+      <div id="compareBody" class="compare-body">
+        <div class="empty">Select two assessments to compare.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>
