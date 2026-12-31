@@ -88,8 +88,10 @@ def _is_ip_safe(ip: "ipaddress._BaseAddress") -> bool:
     ONLY. It must NEVER be set in any deployed or production environment; the
     default path remains strictly deny-private/loopback/reserved addresses.
     """
+    if ip.is_link_local or ip.is_multicast or ip.is_unspecified:
+        return False
     if os.environ.get("BRAVO6_VALIDATION_ALLOW_PRIVATE_TARGETS", "").strip().lower() in {"1", "true", "yes", "on"}:
-        return True
+        return not ip.is_reserved
     return not (
         ip.is_private
         or ip.is_loopback
