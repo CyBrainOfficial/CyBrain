@@ -260,7 +260,7 @@ class RunManager:
         if "[⏭️ PASSIVE]" in line:
             self.stages["passive"] = "skipped"
         elif "[⚠️ PASSIVE]" in line:
-            self.stages["passive"] = "done"
+            self.stages["passive"] = "failed" if "completed 0/5" in line else "done"
 
         if "[⏭️ LEVEL 1]" in line or "Passive Triage skipped" in line:
             self.stages["triage"] = "skipped"
